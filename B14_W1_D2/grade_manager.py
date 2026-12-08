@@ -1,4 +1,11 @@
+import re
+
 students = []
+
+DUMMY_NAMES = {
+    "abc", "abcd", "abcde", "xyz", "test", "testing", "asdf", "qwerty",
+    "name", "student", "sample", "dummy", "none", "null", "na", "n/a"
+}
 
 
 def get_grade(mark):
@@ -14,19 +21,83 @@ def get_grade(mark):
         return "E"
 
 
-def add_student():
+def is_valid_name(name):
+    # Allow only letters, spaces, and dots (for initials like "Priya S.")
+    if not re.fullmatch(r"[A-Za-z.\s]+", name):
+        print("Invalid name. Use only letters, spaces, or '.' for initials.")
+        return False
+
+    letters_only = re.sub(r"[^A-Za-z]", "", name).lower()
+
+    # Reject too-short names, dummy words, or repeated characters (e.g., "aaa")
+    if len(letters_only) < 2 or letters_only in DUMMY_NAMES or len(set(letters_only)) == 1:
+        print(f"'{name}' is not a valid student name. Please enter a real name.")
+        return False
+
+    return True
+
+
+def name_exists(name):
+    normalized = " ".join(name.lower().split())
+    return any(" ".join(s["name"].lower().split()) == normalized for s in students)
+
+def has_initial(name):
+    parts = [p.strip(".") for p in name.split()]
+    return len(parts) >= 2 and any(len(p) == 1 for p in parts)
+
+
+def get_unique_student_name():
+    duplicate_stage = 0
+    base_name = ""
+
     while True:
-        name = input("Enter student name: ").strip()
-        if name:
-            break
-        print("Name cannot be empty. Please try again.")
+        if duplicate_stage == 0:
+            name = input("Enter student name: ").strip()
+        elif duplicate_stage == 1:
+            name = input(
+                f"Enter student name with initial (e.g., '{base_name} S'): "
+            ).strip()
+        else:
+            name = input(
+                f"Enter student name with father's name (e.g., '{base_name} Ramesh'): "
+            ).strip()
+
+        if not is_valid_name(name):
+            continue
+
+        cleaned_name = " ".join(name.split())
+
+        if not name_exists(cleaned_name):
+            return cleaned_name
+
+        if duplicate_stage == 0 and not has_initial(cleaned_name):
+            base_name = cleaned_name
+            print(
+                f"A student with the name '{cleaned_name}' is already present. "
+                f"Please add the student's initial (e.g., '{cleaned_name} S')."
+            )
+            duplicate_stage = 1
+        elif duplicate_stage < 2:
+            base_name = cleaned_name
+            print(
+                f"A student with the name '{cleaned_name}' is already present. "
+                f"Please add the father's name (e.g., '{cleaned_name} Ramesh')."
+            )
+            duplicate_stage = 2
+        else:
+            print(
+                f"'{cleaned_name}' is already present. Please enter a distinct full name "
+                f"(e.g., '{cleaned_name} Kumar')."
+            )
+
+def add_student():
+    name = get_unique_student_name()
 
     while True:
         raw_mark = input(f"Enter mark for {name} (0-100): ").strip()
         try:
             mark = float(raw_mark)
             if 0 <= mark <= 100:
-                # Store as int if it's a whole number (e.g., 92 instead of 92.0)
                 mark = int(mark) if mark.is_integer() else mark
                 break
             else:
@@ -34,12 +105,13 @@ def add_student():
         except ValueError:
             print("Invalid input. Please enter a numeric value.")
 
+    grade = get_grade(mark)
     students.append({
         "name": name,
         "mark": mark,
-        "grade": get_grade(mark),
+        "grade": grade,
     })
-    print(f"Added {name} ({mark} - Grade {get_grade(mark)}).")
+    print(f"Added {name} ({mark} - Grade {grade}).")
 
 
 def show_results():
@@ -47,10 +119,11 @@ def show_results():
         print("\nNo students added yet.")
         return
 
-    print(f"\n{'Name':<15} {'Mark':<8} {'Grade':<6}")
-    print("-" * 30)
+    name_width = max(15, max(len(s["name"]) for s in students) + 2)
+    print(f"\n{'Name':<{name_width}} {'Mark':<8} {'Grade':<6}")
+    print("-" * (name_width + 16))
     for s in students:
-        print(f"{s['name']:<15} {s['mark']:<8} {s['grade']:<6}")
+        print(f"{s['name']:<{name_width}} {s['mark']:<8} {s['grade']:<6}")
 
     marks = [s["mark"] for s in students]
     avg = sum(marks) / len(marks)
@@ -80,4 +153,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

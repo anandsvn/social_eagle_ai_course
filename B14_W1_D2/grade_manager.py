@@ -33,21 +33,44 @@ def is_valid_name(name):
 
     # Reject too-short names, dummy words, or repeated characters (e.g., "aaa")
     if len(letters_only) < 2 or letters_only in DUMMY_NAMES or len(set(letters_only)) == 1:
-        print(f"'{name}' is not a valid student name. Please enter a real name.")
+        print(f"'{name}' is not a valid name. Please enter a real name.")
         return False
 
     return True
 
 
-def get_valid_name():
+def normalize_name(name):
+    return " ".join(name.replace(".", " ").lower().split())
+
+
+def name_exists(name):
+    normalized = normalize_name(name)
+    return any(normalize_name(s["name"]) == normalized for s in students)
+
+
+def get_student_name():
     while True:
         name = input("Enter student name: ").strip()
         if is_valid_name(name):
-            return " ".join(name.split())
+            cleaned_name = " ".join(name.split())
+            break
+
+    if name_exists(cleaned_name):
+        print(f"A student named '{cleaned_name}' already exists.")
+        while True:
+            father_name = input(f"Enter father's name for {cleaned_name}: ").strip()
+            if is_valid_name(father_name):
+                cleaned_father_name = " ".join(father_name.split())
+                full_name = f"{cleaned_name} {cleaned_father_name}"
+                if name_exists(full_name):
+                    print(f"Note: '{full_name}' already exists, but a unique Roll No will distinguish them.")
+                return full_name
+
+    return cleaned_name
 
 
 def add_student():
-    name = get_valid_name()
+    name = get_student_name()
     roll_no = next(roll_no_counter)
     print(f"Assigned Roll No: {roll_no}")
 

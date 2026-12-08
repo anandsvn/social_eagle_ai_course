@@ -1,10 +1,12 @@
+from itertools import count
 import re
 
 students = []
+roll_no_counter = count(1)
 
 DUMMY_NAMES = {
     "abc", "abcd", "abcde", "xyz", "test", "testing", "asdf", "qwerty",
-    "name", "student", "sample", "dummy", "none", "null", "na", "n/a"
+    "name", "student", "sample", "dummy", "none", "null", "na"
 }
 
 
@@ -37,64 +39,20 @@ def is_valid_name(name):
     return True
 
 
-def name_exists(name):
-    normalized = " ".join(name.lower().split())
-    return any(" ".join(s["name"].lower().split()) == normalized for s in students)
-
-def has_initial(name):
-    parts = [p.strip(".") for p in name.split()]
-    return len(parts) >= 2 and any(len(p) == 1 for p in parts)
-
-
-def get_unique_student_name():
-    duplicate_stage = 0
-    base_name = ""
-
+def get_valid_name():
     while True:
-        if duplicate_stage == 0:
-            name = input("Enter student name: ").strip()
-        elif duplicate_stage == 1:
-            name = input(
-                f"Enter student name with initial (e.g., '{base_name} S'): "
-            ).strip()
-        else:
-            name = input(
-                f"Enter student name with father's name (e.g., '{base_name} Ramesh'): "
-            ).strip()
+        name = input("Enter student name: ").strip()
+        if is_valid_name(name):
+            return " ".join(name.split())
 
-        if not is_valid_name(name):
-            continue
-
-        cleaned_name = " ".join(name.split())
-
-        if not name_exists(cleaned_name):
-            return cleaned_name
-
-        if duplicate_stage == 0 and not has_initial(cleaned_name):
-            base_name = cleaned_name
-            print(
-                f"A student with the name '{cleaned_name}' is already present. "
-                f"Please add the student's initial (e.g., '{cleaned_name} S')."
-            )
-            duplicate_stage = 1
-        elif duplicate_stage < 2:
-            base_name = cleaned_name
-            print(
-                f"A student with the name '{cleaned_name}' is already present. "
-                f"Please add the father's name (e.g., '{cleaned_name} Ramesh')."
-            )
-            duplicate_stage = 2
-        else:
-            print(
-                f"'{cleaned_name}' is already present. Please enter a distinct full name "
-                f"(e.g., '{cleaned_name} Kumar')."
-            )
 
 def add_student():
-    name = get_unique_student_name()
+    name = get_valid_name()
+    roll_no = next(roll_no_counter)
+    print(f"Assigned Roll No: {roll_no}")
 
     while True:
-        raw_mark = input(f"Enter mark for {name} (0-100): ").strip()
+        raw_mark = input(f"Enter mark for {name} (Roll No: {roll_no}) (0-100): ").strip()
         try:
             mark = float(raw_mark)
             if 0 <= mark <= 100:
@@ -107,11 +65,12 @@ def add_student():
 
     grade = get_grade(mark)
     students.append({
+        "roll_no": roll_no,
         "name": name,
         "mark": mark,
         "grade": grade,
     })
-    print(f"Added {name} ({mark} - Grade {grade}).")
+    print(f"Added {name} (Roll No: {roll_no}, Mark: {mark} - Grade {grade}).")
 
 
 def show_results():
@@ -119,11 +78,13 @@ def show_results():
         print("\nNo students added yet.")
         return
 
+    roll_width = max(10, max(len(str(s["roll_no"])) for s in students) + 2)
     name_width = max(15, max(len(s["name"]) for s in students) + 2)
-    print(f"\n{'Name':<{name_width}} {'Mark':<8} {'Grade':<6}")
-    print("-" * (name_width + 16))
+
+    print(f"\n{'Roll No':<{roll_width}} {'Name':<{name_width}} {'Mark':<8} {'Grade':<6}")
+    print("-" * (roll_width + name_width + 17))
     for s in students:
-        print(f"{s['name']:<{name_width}} {s['mark']:<8} {s['grade']:<6}")
+        print(f"{s['roll_no']:<{roll_width}} {s['name']:<{name_width}} {s['mark']:<8} {s['grade']:<6}")
 
     marks = [s["mark"] for s in students]
     avg = sum(marks) / len(marks)

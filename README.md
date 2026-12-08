@@ -1,17 +1,44 @@
-# Social Eagle AI Course
+# Social Eagle AI Course – CAIE Journey
 
-This repository contains Python practice exercises and learning materials
-for the Certified Artificial Intelligence Engineer course.
+Welcome to my learning repository for the **Social Eagle AI Course**!  
+I am currently enrolled in the **CAIE (Certified AI Implementation Engineer)** program, focused on practical, hands-on AI development following the *Learn. Build. Operate.* methodology.
 
-## Python Topics
+---
 
-- Python Basics
-- Data Structures
-- Functions
+## About the Program
+* **Program Name:** Certified AI Implementation Engineer (CAIE)
+* **Institution:** Social Eagle (`socialeagle.ai`)
+* **Focus Areas:** Python programming, foundational AI/ML concepts, Generative AI, LLMs, and real-world AI implementation.
 
-## Project Structure
+---
 
-- `python/basics/` - Variables, conditions, loops
-- `python/data_structures/` - Lists, tuples, dictionaries
-- `python/functions/` - Python functions
-- `tests/` - Test files
+## Tools & Technologies
+* **Languages:** Python
+* **IDE & Version Control:** Visual Studio Code (VS Code), Git, GitHub
+* **AI Focus:** Traditional AI, Generative AI, Large Language Models (LLMs)
+
+---
+
+## Course Progress & Assignments
+
+| Week & Day | Assignment | Status |
+| :--- | :--- | :---: |
+| **Week 1 – Day 1** | Environment Setup (VS Code, Python, Git & GitHub) | Completed |
+| **Week 1 – Day 2** | Student Grade Manager (`grade_manager.py`) | Completed |
+| **Upcoming** | More hands-on Python & AI implementation projects | In Progress |
+
+---
+
+## Repository Structure
+Each week and day's assignment is organized into its own folder with source code, documentation, and verification screenshots.
+
+---
+
+## Learning Goals
+* Build a strong foundation in Python and clean coding practices.
+* Understand the complete AI stack—from Traditional AI to Generative AI and LLMs.
+* Design, build, and deploy practical AI-powered applications.
+
+---
+
+*Feel free to explore the repository as I document my progress toward becoming a Certified AI Implementation Engineer!*

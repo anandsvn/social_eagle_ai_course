@@ -1,0 +1,7 @@
+[
+  {
+    "id": 1,
+    "name": "Alice",
+    "message": "Hello from FastAPI!"
+  }
+]

@@ -7,7 +7,7 @@ Automates Google Chrome and Microsoft Excel on macOS using PyAutoGUI:
 3. Opens Microsoft Excel and creates a new workbook with headers and a new row
    containing: runtime date & time, fetched data, and a short comment.
 4. Saves the workbook as daily_report_YYYY-MM-DD.xlsx in this script's folder.
-5. Captures and saves a screenshot of the final Excel sheet.
+5. Captures and saves a screenshot of the final Excel sheet. .
 """
 
 from datetime import datetime

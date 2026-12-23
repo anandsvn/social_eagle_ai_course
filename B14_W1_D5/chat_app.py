@@ -8,6 +8,7 @@ from pathlib import Path
 import streamlit as st
 
 DEFAULT_MODEL = "qwen3.5:9b"
+PRESET_MODELS = [DEFAULT_MODEL, "qwen2.5:0.5b"]
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 MAX_SAVED_HISTORIES = 100
 DB_PATH = Path(__file__).with_name("chat_history.db")
@@ -123,25 +124,31 @@ def unload_model(base_url: str, model: str) -> bool:
         return False
 
 
+def model_supports_thinking(model: str) -> bool:
+    """Return True if the Ollama model family supports the `think` parameter."""
+    lower = model.lower()
+    return any(tag in lower for tag in ("qwen3", "deepseek-r1", "qwq", "gpt-oss"))
+
+
 def stream_ollama_chat(
     base_url: str,
     model: str,
     messages: list[dict],
     think: bool,
-    temperature: float,
+    options: dict,
     keep_alive: str | int,
 ):
     """Yield (thinking_delta, content_delta, stats_dict) tuples from Ollama /api/chat."""
-    payload = json.dumps(
-        {
-            "model": model,
-            "messages": messages,
-            "stream": True,
-            "think": think,
-            "keep_alive": keep_alive,
-            "options": {"temperature": temperature},
-        }
-    ).encode("utf-8")
+    body = {
+        "model": model,
+        "messages": messages,
+        "stream": True,
+        "keep_alive": keep_alive,
+        "options": options,
+    }
+    if model_supports_thinking(model):
+        body["think"] = think
+    payload = json.dumps(body).encode("utf-8")
 
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/api/chat",
@@ -266,9 +273,10 @@ with st.sidebar:
     ollama_url = st.session_state.ollama_url
     is_online, installed_models = fetch_installed_models(ollama_url)
 
-    model_options = installed_models if installed_models else [DEFAULT_MODEL]
-    if DEFAULT_MODEL not in model_options:
-        model_options.insert(0, DEFAULT_MODEL)
+    model_options = list(PRESET_MODELS)
+    for m in installed_models:
+        if m not in model_options:
+            model_options.append(m)
     default_idx = model_options.index(DEFAULT_MODEL)
 
     model_name = st.selectbox("🤖 Model", options=model_options, index=default_idx)
@@ -320,18 +328,40 @@ with st.sidebar:
     st.divider()
     st.markdown("**🎛️ Model Behavior**")
 
+    supports_thinking = model_supports_thinking(model_name)
     enable_reasoning = st.toggle(
         "Reasoning Mode (Accurate)",
         value=True,
-        help="Enabled by default to match terminal accuracy. Turn off only for quick trivial chats.",
+        disabled=not supports_thinking,
+        help=(
+            "Enabled by default to match terminal accuracy. Turn off only for quick trivial chats."
+            if supports_thinking
+            else f"`{model_name}` does not support thinking mode."
+        ),
     )
+    effective_reasoning = enable_reasoning and supports_thinking
     show_thinking = st.toggle(
         "Show Thinking Trace",
         value=False,
-        disabled=not enable_reasoning,
+        disabled=not effective_reasoning,
         help="Model still reasons in background for accuracy; toggle on to inspect its thoughts.",
     )
-    temperature = st.slider("Temperature", min_value=0.0, max_value=1.5, value=0.6, step=0.1)
+    strict_mode = st.toggle(
+        "🎯 Strict / Deterministic Mode",
+        value=False,
+        help=(
+            "Locks Temperature=0.0, Top-K=1, Top-P=1.0, Repeat Penalty=1.0, Seed=42 "
+            "to test the model's exact zero-randomness knowledge ceiling."
+        ),
+    )
+    temperature = st.slider(
+        "Temperature",
+        min_value=0.0,
+        max_value=1.5,
+        value=0.6,
+        step=0.1,
+        disabled=strict_mode,
+    )
 
     keep_alive_choice = st.selectbox(
         "Keep Model in RAM",
@@ -347,14 +377,54 @@ with st.sidebar:
     }
     keep_alive_val = keep_alive_map[keep_alive_choice]
 
-    with st.expander("⚙️ Advanced (Server & System Prompt)", expanded=False):
+    with st.expander("⚙️ Advanced (Server, Sampling & Prompt)", expanded=False):
         st.session_state.ollama_url = st.text_input("Ollama Server URL", value=ollama_url)
+        top_k = st.number_input(
+            "Top-K", min_value=1, max_value=200, value=40, step=1, disabled=strict_mode
+        )
+        top_p = st.slider(
+            "Top-P", min_value=0.1, max_value=1.0, value=0.9, step=0.05, disabled=strict_mode
+        )
+        repeat_penalty = st.slider(
+            "Repeat Penalty",
+            min_value=0.8,
+            max_value=1.5,
+            value=1.1,
+            step=0.05,
+            disabled=strict_mode,
+        )
+        seed = st.number_input(
+            "Seed (0 = random)",
+            min_value=0,
+            max_value=2_147_483_647,
+            value=0,
+            step=1,
+            disabled=strict_mode,
+        )
         system_prompt = st.text_area(
             "System Prompt (Optional)",
             value="",
             placeholder="Leave empty to match terminal `ollama run` behavior...",
             height=80,
         )
+
+    if strict_mode:
+        ollama_options = {
+            "temperature": 0.0,
+            "top_k": 1,
+            "top_p": 1.0,
+            "repeat_penalty": 1.0,
+            "seed": 42,
+        }
+    else:
+        ollama_options = {
+            "temperature": temperature,
+            "top_k": int(top_k),
+            "top_p": float(top_p),
+            "repeat_penalty": float(repeat_penalty),
+        }
+        if int(seed) > 0:
+            ollama_options["seed"] = int(seed)
 
 # Hero Header
 status_badge = (
@@ -364,9 +434,10 @@ status_badge = (
 )
 thinking_badge = (
     '<span class="badge">🧠 Reasoning: ON</span>'
-    if enable_reasoning
+    if effective_reasoning
     else '<span class="badge">⚡ Fast Mode</span>'
 )
+strict_badge = '<span class="badge">🎯 Strict (Temp 0)</span>' if strict_mode else ""
 
 st.markdown(
     f"""
@@ -376,6 +447,7 @@ st.markdown(
         {status_badge}
         <span class="badge">🤖 {model_name}</span>
         {thinking_badge}
+        {strict_badge}
     </p>
 </div>
 """,
@@ -436,7 +508,7 @@ if prompt:
     with st.chat_message("assistant", avatar="⚔️"):
         thinking_expander = (
             st.expander("🧠 Thinking Process", expanded=True)
-            if (enable_reasoning and show_thinking)
+            if (effective_reasoning and show_thinking)
             else None
         )
         thinking_placeholder = thinking_expander.empty() if thinking_expander else None
@@ -450,14 +522,14 @@ if prompt:
 
         try:
             response_placeholder.markdown(
-                "🧠 *Reasoning...*" if enable_reasoning else "⏳ *Generating...*"
+                "🧠 *Reasoning...*" if effective_reasoning else "⏳ *Generating...*"
             )
             for t_delta, c_delta, stats in stream_ollama_chat(
                 base_url=ollama_url,
                 model=model_name,
                 messages=api_messages,
-                think=enable_reasoning,
-                temperature=temperature,
+                think=effective_reasoning,
+                options=ollama_options,
                 keep_alive=keep_alive_val,
             ):
                 if t_delta:
@@ -496,7 +568,7 @@ if prompt:
                 {
                     "role": "assistant",
                     "content": full_response,
-                    "thinking": full_thinking if (enable_reasoning and show_thinking) else "",
+                    "thinking": full_thinking if (effective_reasoning and show_thinking) else "",
                     "meta": meta_text,
                 }
             )

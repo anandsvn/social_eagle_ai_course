@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Length 402 >>
+stream
+BT
+/F1 12 Tf
+50 750 Td
+16 TL
+(EMPLOYEE ONBOARDING HANDBOOK) Tj
+T* (Welcome to Acme Corp!) Tj
+T* () Tj
+T* (Onboarding Time Off & Vacation Allowance:) Tj
+T* (During your first year, your vacation allowance is 15 days of paid time off.) Tj
+T* (Requests for more than 3 consecutive days should be submitted 2 weeks ahead.) Tj
+T* (Note: This handbook reflects the updated People Ops onboarding guide.) Tj
+ET
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 3 0 R >>
+endobj
+5 0 obj
+<< /Length 280 >>
+stream
+BT
+/F1 12 Tf
+50 750 Td
+16 TL
+(Hybrid Work & Office Hours:) Tj
+T* (Core collaboration hours are 10:00 AM to 4:00 PM local time.) Tj
+T* (Teams follow a 3-day in-office hybrid schedule \(Tuesday through Thursday\).) Tj
+T* (Public holidays are listed on the internal HR portal.) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+8 0 obj
+<< /Title (Employee Onboarding Handbook) /Author (People Operations) /Creator (RAG Studio Generator) >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000142 00000 n 
+0000000595 00000 n 
+0000000721 00000 n 
+0000001052 00000 n 
+0000001178 00000 n 
+0000001227 00000 n 
+trailer
+<< /Size 9 /Root 7 0 R /Info 8 0 R >>
+startxref
+1346
+%%EOF

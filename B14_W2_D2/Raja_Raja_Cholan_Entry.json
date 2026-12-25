@@ -1,0 +1,64 @@
+{
+    "project_title": "The Arrival of the King of Kings - Thanjai Periya Kovil Entry",
+    "total_duration_seconds": 30,
+    "aspect_ratio": "9:16",
+    "segments": [
+        {
+            "segment_id": 1,
+            "time_range": "00:00 - 00:10",
+            "duration_seconds": 10,
+            "phase": "The Roar of Land & Ocean Conquests",
+            "herald_proclamation": {
+                "delivery_style": "Deep, reverberating battlefield-herald voice echoing off towering granite walls; urgent, rising pitch",
+                "tamil_vo": "காந்தளூர்ச் சாலை கலம் அறுத்த வேந்தன்! சேர பாண்டிய மகுடங்களை வென்ற மும்முடிச் சோழன்! ஈழமும் முந்நீர்ப் பழந்தீவு பன்னீராயிரமும் வென்ற கடல் வேந்தன்!"
+            },
+            "scale_prompt": {
+                "subject": "Rows of Chola temple guards in bronze armor holding long spears, royal brass horn players (ekkaalam), colossal carved granite elephants, and towering crimson Chola war banners embroidered with leaping golden tigers.",
+                "composition": "9:16 vertical cinematic frame; rapid, ultra-smooth low-angle dolly rush sweeping forward down the symmetrical stone corridor, tilting sharply upward to a towering worm's-eye view of the 216-foot Sri Vimana piercing the stormy sky.",
+                "action": "Hundreds of oil torches ignite in a rapid sequential wave down the colonnade; massive tiger banners snap fiercely in the monsoon gale; horn players raise long brass trumpets toward the dark clouds as warriors snap into rigid salute.",
+                "location": "The vast, rain-slicked outer stone courtyard and 790-foot granite colonnade of Thanjai Periya Kovil (Brihadeeswarar Temple) in 1010 CE, dominated by the colossal Sri Vimana.",
+                "aesthetic": "Hyper-realistic historical epic cinema, 8K IMAX texture, deep indigo monsoon dusk pierced by blazing amber firelight, wet granite reflections, drifting temple incense smoke, and floating glowing embers."
+            },
+            "sound_design_and_bgm": "Thunderous rolling parai war drums, deep bronze temple bell strike at 00:02, soaring ancient brass horn blast (kombu) syncing with the herald's roar.",
+            "goosebumps_trigger": "Synchronized camera whip-up from roaring torches to the towering silhouette of the 216-foot Vimana on 'முந்நீர்ப் பழந்தீவு பன்னீராயிரமும்'."
+        },
+        {
+            "segment_id": 2,
+            "time_range": "00:10 - 00:20",
+            "duration_seconds": 10,
+            "phase": "The Builder, The Savior, The Approaching Storm",
+            "herald_proclamation": {
+                "delivery_style": "Faster, commanding crescendo—overlapping with rhythmic drumbeats and clashing spears",
+                "tamil_vo": "திருமுறை கண்ட செம்மல்! கருங்கல்லில் தட்சிண மேருவைச் செதுக்கிய சிற்பி! கலிங்கம் முதல் கடல் தாண்டி ஆளும் சக்கரவர்த்தி—இதோ வருகிறார்!"
+            },
+            "scale_prompt": {
+                "subject": "Raja Raja Cholan's royal gold-ringed feet stepping over rose petals (face kept hidden), the massive 25-ton monolithic Nandi statue, temple priests waving multi-tiered camphor lamps, and two towering temple guards with tall bronze spears.",
+                "composition": "9:16 vertical tight kinetic sequence: ultra-low ground-level tracking close-up of the royal footsteps -> crisp match-cut to the guards' slamming spears in shallow depth of field -> deliberate, weighted push-in toward the parting towering archway.",
+                "action": "Heavy, calm footsteps press cleanly into wet petal-strewn granite; priests shower golden marigolds in arcs; the two giant guards slam their bronze spears onto the stone floor in unison, sending water droplets spraying in slow motion as the colossal carved wooden temple doors swing wide inward.",
+                "location": "The monumental eastern Gopuram gateway threshold and the firelit Nandi Mandapam inside Thanjai Periya Kovil.",
+                "aesthetic": "High-contrast chiaroscuro firelight, blinding golden backlit god-rays erupting through the opening archway, thick sandalwood incense haze, glistening wet stone texture, rich bronze and antique gold color grading."
+            },
+            "sound_design_and_bgm": "Percussion doubles in intensity (thavil + parai + rising orchestral strings); metallic spear-slam reverberates like thunder; sudden breath-stealing total audio blackout at 00:19.5.",
+            "goosebumps_trigger": "Half-second dead silence (00:19.5 - 00:20.0) right as the towering wooden doors part and golden light floods the lens."
+        },
+        {
+            "segment_id": 3,
+            "time_range": "00:20 - 00:30",
+            "duration_seconds": 10,
+            "phase": "The Goosebumps Entry — Calm Sovereign Power",
+            "herald_proclamation": {
+                "delivery_style": "Explosive, chest-rattling final proclamation shouted in unison by heralds and echoed by thousands—contrasting sharply with the Emperor's dead-calm silence",
+                "tamil_vo": "சிவபாத சேகரன்... மும்முடிச் சோழன்... ராஜகேசரி வர்மன்... மாமன்னர் இராஜராஜ சோழன் வாழ்க!"
+            },
+            "scale_prompt": {
+                "subject": "Emperor Raja Raja Cholan with a tight, chiseled, battle-hardened warrior physique—broad squared shoulders, sculpted taut chest and core, and lean, sinewy, veined arms forged by martial discipline. Wearing authentic Chola imperial warrior attire: bare-chested adorned with layered antique gold chest chains (haram), tight sculpted gold armlets (vanki) gripping his defined biceps, a heavy crimson-and-gold Kanchipuram silk sash sweeping off one shoulder, a royal silk veshti locked by an ornate gold waist-belt with a jeweled dagger hilt, sacred vibhuti and tilak across his forehead, and a gleaming royal crown. Surrounded by thousands of warriors, priests, and citizens.",
+                "composition": "9:16 vertical ultra-steady, weighted low-angle Technocrane shot with zero shake: opens locked behind his broad silhouetted shoulders emerging from blinding backlight, glides smoothly into a deliberate tracking retreat ahead of his forward walk—holding an intimidating mid-close frame on his chiseled torso, steady footsteps, and piercing eyes—then rises seamlessly into a monumental symmetrical wide hero shot framing the Emperor directly beneath the 216-foot Vimana.",
+                "action": "Shot in hypnotic 120fps slow motion: Raja Raja Cholan steps through the gateway with an unhurried, stone-steady, commanding stride. Zero haste, zero excess movement—shoulders relaxed yet dominant, eyes completely calm and unblinking as he walks straight forward and slowly lifts his gaze toward the Vimana summit. Along both sides of the courtyard, thousands drop smoothly to one knee in a sweeping ripple while flower petals and glowing embers drift downward.",
+                "location": "The grand central ceremonial axis of Thanjai Periya Kovil, moving through the blazing eastern Gopuram archway past the Nandi Mandapam directly toward the towering 216-foot Brihadeeswarar Sri Vimana.",
+                "aesthetic": "Hyper-realistic 8K IMAX historical epic cinema, sculptural golden side-lighting and fiery rim-light carving sharp shadow definition across his toned shoulders, collarbones, and forearms; anamorphic shallow depth of field, wet granite sheen, monsoon mist glistening on skin, sandalwood smoke, and slow-motion petals bathed in warm bronze and gold."
+            },
+            "sound_design_and_bgm": "At 00:20.0, seismic sub-bass drop + heavy resonant footstep thud on wet granite, erupting into roaring conch shells (sangu), soaring nadaswaram, thundering war drums, and a deep male Tamil choir chanting 'Rajarajeshwaram!'. Ends on a single sustained bronze temple bell echo.",
+            "goosebumps_trigger": "The chilling contrast between the thunderous wave of thousands bowing in unison and Raja Raja Cholan's absolute, unhurried calm—every step heavy, controlled, and effortless as firelight carves his warrior silhouette."
+        }
+    ]
+}

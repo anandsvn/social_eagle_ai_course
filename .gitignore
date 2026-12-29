@@ -49,3 +49,6 @@ target/
 coverage/
 .nyc_output/
 .pytest_cache/
+
+# FAISS Indexes
+data/faiss_index/

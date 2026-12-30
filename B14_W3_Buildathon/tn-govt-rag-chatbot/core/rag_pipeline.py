@@ -39,6 +39,7 @@ class RAGConfig:
     use_fusion: bool = False
     use_self_rag: bool = True
     use_crag: bool = True
+    use_nemo_guardrails: bool = True
 
     # Web fallback & CRAG guardrails
     allow_web_fallback: bool = True
@@ -214,9 +215,12 @@ class HybridGraphRAGPipeline:
         query = sanitized_query
         fusion_queries = [query]
 
-        input_guardrail = self.guardrails.check_input(query)
+        input_guardrail = self.guardrails.check_input(
+            query, use_nemo=cfg.use_nemo_guardrails
+        )
         trace_steps.append(
-            f"Stage -1 [Input Guardrail]: Allowed={input_guardrail.is_allowed} "
+            f"Stage -1 [Input Guardrail | {input_guardrail.engine}]: "
+            f"Allowed={input_guardrail.is_allowed} "
             f"({input_guardrail.category}) — {input_guardrail.reason}"
         )
 
@@ -235,6 +239,7 @@ class HybridGraphRAGPipeline:
             )
             latency = round(time.perf_counter() - start_time, 2)
             return {
+                "query": query,
                 "answer": fallback_msg,
                 "mode_name": (
                     "Direct Greeting" if is_greeting else "Blocked by Input Guardrail"
@@ -250,9 +255,12 @@ class HybridGraphRAGPipeline:
                     "use_fusion": False,
                     "use_self_rag": False,
                     "use_crag": False,
+                    "use_nemo_guardrails": cfg.use_nemo_guardrails,
                 },
                 "route": None,
                 "input_guardrail": input_guardrail.model_dump(),
+                "guardrail_engine": input_guardrail.engine,
+                "nemo_active": self.guardrails.nemo_active and cfg.use_nemo_guardrails,
                 "guardrail_blocked": guardrail_blocked,
                 "output_blocked": False,
                 "output_block_reason": None,
@@ -601,7 +609,9 @@ class HybridGraphRAGPipeline:
         crag_judgment = best_judgment
 
         # Stage 5 Hard-Block & Output PII Enforcement
-        out_check = self.guardrails.enforce_output_guardrail(answer, crag_judgment)
+        out_check = self.guardrails.enforce_output_guardrail(
+            answer, crag_judgment, use_nemo=cfg.use_nemo_guardrails
+        )
         answer = out_check["answer"]
         output_blocked = out_check["output_blocked"]
         output_block_reason = out_check["output_block_reason"]
@@ -625,6 +635,7 @@ class HybridGraphRAGPipeline:
         latency = round(time.perf_counter() - start_time, 2)
 
         return {
+            "query": query,
             "answer": answer,
             "mode_name": mode_name,
             "latency_sec": latency,
@@ -638,9 +649,12 @@ class HybridGraphRAGPipeline:
                 "use_fusion": use_fusion,
                 "use_self_rag": use_self_rag,
                 "use_crag": use_crag,
+                "use_nemo_guardrails": cfg.use_nemo_guardrails,
             },
             "route": route.model_dump() if route else None,
             "input_guardrail": input_guardrail.model_dump(),
+            "guardrail_engine": input_guardrail.engine,
+            "nemo_active": self.guardrails.nemo_active and cfg.use_nemo_guardrails,
             "guardrail_blocked": guardrail_blocked,
             "output_blocked": output_blocked,
             "output_block_reason": output_block_reason,

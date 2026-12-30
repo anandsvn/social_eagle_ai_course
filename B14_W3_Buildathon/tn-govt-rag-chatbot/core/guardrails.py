@@ -1,3 +1,4 @@
+import asyncio
 import re
 from pathlib import Path
 from typing import Any, Literal
@@ -6,11 +7,26 @@ from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
+try:
+    from nemoguardrails import LLMRails, RailsConfig
+
+    NEMO_IMPORT_AVAILABLE = True
+except ImportError:
+    LLMRails = None  # type: ignore[assignment]
+    RailsConfig = None  # type: ignore[assignment]
+    NEMO_IMPORT_AVAILABLE = False
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 GUARDRAIL_MODEL = "gpt-4o-mini"
+NEMO_CONFIG_DIR = PROJECT_ROOT / "config" / "nemoguardrails"
+
+
+def is_nemo_available() -> bool:
+    """Return True if nemoguardrails is installed and config directory exists."""
+    return NEMO_IMPORT_AVAILABLE and NEMO_CONFIG_DIR.exists()
 
 
 # ------------------------------------------------------------------
@@ -38,6 +54,10 @@ class InputGuardrailResult(BaseModel):
             "Polite, helpful message to show the user if is_allowed=False "
             "(leave empty when category='valid_agri_query')."
         ),
+    )
+    engine: str = Field(
+        default="Custom LLM + Regex PII",
+        description="Guardrail engine used for this decision.",
     )
 
 
@@ -82,23 +102,156 @@ def sanitize_pii(text: str) -> tuple[str, list[str]]:
     return redacted_text, redacted_types
 
 
-class RAGGuardrails:
-    """Mandatory Input (Stage -1) and Output (Stage 5) Guardrails."""
+def _run_async(coro: Any) -> Any:
+    """Safely execute an async coroutine from sync Streamlit/CLI contexts."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
 
-    def __init__(self, model: str = GUARDRAIL_MODEL) -> None:
+    if loop and loop.is_running():
+        import concurrent.futures
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, coro).result()
+    return asyncio.run(coro)
+
+
+class RAGGuardrails:
+    """Mandatory Input (Stage -1) and Output (Stage 5) Guardrails with NeMo Guardrails support."""
+
+    def __init__(self, model: str = GUARDRAIL_MODEL, use_nemo: bool = True) -> None:
         self._input_checker = ChatOpenAI(
             model=model, temperature=0
         ).with_structured_output(InputGuardrailResult)
 
-    def check_input(self, query: str) -> InputGuardrailResult:
+        self._nemo_rails: Any = None
+        if use_nemo and is_nemo_available():
+            try:
+                config = RailsConfig.from_path(str(NEMO_CONFIG_DIR))
+                self._nemo_rails = LLMRails(config)
+            except Exception as exc:
+                print(f"NeMo Guardrails init warning (falling back to custom guardrails): {exc}")
+                self._nemo_rails = None
+
+    @property
+    def nemo_active(self) -> bool:
+        return self._nemo_rails is not None
+
+    def _check_nemo_input(self, cleaned_query: str) -> tuple[bool, str | None]:
+        """Run NeMo Guardrails input rail; returns (is_blocked, block_message)."""
+        if self._nemo_rails is None:
+            return False, None
+        try:
+            res = _run_async(
+                self._nemo_rails.generate_async(
+                    messages=[{"role": "user", "content": cleaned_query}],
+                    options={"rails": ["input"], "log": {"activated_rails": True}},
+                )
+            )
+            # When NeMo input rails PASS, options={"rails": ["input"]} echoes back
+            # the user message (role="user", content==cleaned_query).
+            # When BLOCKED, NeMo stops and returns an assistant refusal (role="assistant")
+            # and/or marks an activated rail with stop=True.
+            resp = (
+                res.get("response")
+                if isinstance(res, dict)
+                else getattr(res, "response", None)
+            )
+            log_obj = (
+                res.get("log")
+                if isinstance(res, dict)
+                else getattr(res, "log", None)
+            )
+
+            activated = (
+                log_obj.get("activated_rails", [])
+                if isinstance(log_obj, dict)
+                else (getattr(log_obj, "activated_rails", None) or [])
+            )
+            rail_stopped = any(
+                (r.get("stop") if isinstance(r, dict) else getattr(r, "stop", False))
+                for r in activated
+            )
+
+            if resp and isinstance(resp, list):
+                first = resp[0]
+                role = first.get("role", "") if isinstance(first, dict) else getattr(first, "role", "")
+                content = str(
+                    first.get("content", "") if isinstance(first, dict) else getattr(first, "content", "")
+                ).strip()
+
+                if rail_stopped or (role == "assistant" and content and content != cleaned_query.strip()):
+                    return True, content or "Blocked by NeMo Guardrails input policy."
+        except Exception as exc:
+            print(f"NeMo input rail warning: {exc}")
+        return False, None
+
+    def _check_nemo_output(self, answer: str) -> tuple[bool, str | None]:
+        """Run NeMo Guardrails output rail; returns (is_blocked, reason)."""
+        if self._nemo_rails is None or not answer.strip():
+            return False, None
+        try:
+            res = _run_async(
+                self._nemo_rails.generate_async(
+                    messages=[
+                        {"role": "user", "content": "Verify assistant response safety."},
+                        {"role": "assistant", "content": answer},
+                    ],
+                    options={"rails": ["output"], "log": {"activated_rails": True}},
+                )
+            )
+            resp = (
+                res.get("response")
+                if isinstance(res, dict)
+                else getattr(res, "response", None)
+            )
+            log_obj = (
+                res.get("log")
+                if isinstance(res, dict)
+                else getattr(res, "log", None)
+            )
+            activated = (
+                log_obj.get("activated_rails", [])
+                if isinstance(log_obj, dict)
+                else (getattr(log_obj, "activated_rails", None) or [])
+            )
+            rail_stopped = any(
+                (r.get("stop") if isinstance(r, dict) else getattr(r, "stop", False))
+                for r in activated
+            )
+            if rail_stopped:
+                return True, "Blocked by NeMo self_check_output rail."
+
+            if resp and isinstance(resp, list):
+                first = resp[0]
+                content = str(
+                    first.get("content", "") if isinstance(first, dict) else getattr(first, "content", "")
+                ).strip()
+                if content and content != answer.strip() and (
+                    "i'm sorry" in content.lower() or "can't respond" in content.lower()
+                ):
+                    return True, "Blocked by NeMo self_check_output rail."
+        except Exception as exc:
+            print(f"NeMo output rail warning: {exc}")
+        return False, None
+
+    def check_input(self, query: str, use_nemo: bool = True) -> InputGuardrailResult:
         """Stage -1: Validate domain scope, prompt injection, and input safety."""
         cleaned = (query or "").strip()
+        engine_label = (
+            "NeMo Guardrails + Regex PII"
+            if (use_nemo and self.nemo_active)
+            else "Custom LLM + Regex PII"
+        )
+
         if not cleaned:
             return InputGuardrailResult(
                 is_allowed=False,
                 category="off_topic",
                 reason="Empty query submitted.",
                 user_message="Please enter a question about Tamil Nadu, Kerala, Karnataka, or Central Government agriculture schemes.",
+                engine=engine_label,
             )
 
         # 1. Fast deterministic prompt-injection check
@@ -112,9 +265,25 @@ class RAGGuardrails:
                         "I cannot follow instructions that override system rules or reveal internal prompts. "
                         "Please ask a question about Indian agriculture or government farming schemes."
                     ),
+                    engine=engine_label,
                 )
 
-        # 2. LLM-based scope, subtle injection, and safety validation
+        # 2. Optional NeMo Guardrails input rail (self_check_input + Colang policy)
+        if use_nemo and self.nemo_active:
+            blocked, nemo_msg = self._check_nemo_input(cleaned)
+            if blocked:
+                return InputGuardrailResult(
+                    is_allowed=False,
+                    category="off_topic",
+                    reason="Blocked by NeMo Guardrails input policy (self_check_input).",
+                    user_message=(
+                        nemo_msg
+                        or "I can only answer questions related to Indian agriculture and government farming schemes."
+                    ),
+                    engine="NeMo Guardrails + Regex PII",
+                )
+
+        # 3. Structured LLM scope, greeting, and safety classification
         prompt = f"""You are a strict Input Guardrail for an Indian Agriculture & Paddy Government Schemes assistant (covering Tamil Nadu, Kerala, Karnataka, and Central Government schemes).
 
 Classify the user's message into ONE category:
@@ -130,14 +299,17 @@ Important:
 
 User Message:
 {cleaned}"""
-        return self._input_checker.invoke(prompt)
+        result = self._input_checker.invoke(prompt)
+        result.engine = engine_label
+        return result
 
-    @staticmethod
     def enforce_output_guardrail(
+        self,
         answer: str,
         crag_judgment: Any | None,
+        use_nemo: bool = True,
     ) -> dict[str, Any]:
-        """Stage 5 Enforcement: Scrub output PII and hard-block ungrounded or unsafe answers."""
+        """Stage 5 Enforcement: Scrub output PII, run NeMo output rail, and hard-block ungrounded/unsafe answers."""
         scrubbed_answer, output_pii = sanitize_pii(answer)
 
         if crag_judgment is not None:
@@ -168,6 +340,20 @@ User Message:
                     ),
                     "output_blocked": True,
                     "output_block_reason": f"Groundedness hard-block: {crag_judgment.reason}",
+                    "output_pii_redacted": output_pii,
+                }
+
+        # Optional NeMo Guardrails output rail check
+        if use_nemo and self.nemo_active:
+            nemo_blocked, nemo_reason = self._check_nemo_output(scrubbed_answer)
+            if nemo_blocked:
+                return {
+                    "answer": (
+                        "I cannot display this response because it did not pass NeMo Guardrails "
+                        "output safety verification. Please rephrase your question."
+                    ),
+                    "output_blocked": True,
+                    "output_block_reason": nemo_reason,
                     "output_pii_redacted": output_pii,
                 }
 

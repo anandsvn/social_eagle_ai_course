@@ -8,9 +8,13 @@ An end-to-end **Adaptive Hybrid GraphRAG + Self-RAG + Corrective RAG (CRAG)** as
 
 ## ✨ Key Capabilities
 
-- **Mandatory Input & Output Guardrails (`core/guardrails.py`)**
-  - **Stage -1 Input Guardrail:** Deterministic regex + LLM classification (`gpt-4o-mini`) blocks prompt injections, off-topic queries, and unsafe requests before retrieval; masks PII (`EMAIL`, `PAN`, `GOV_ID`, `PHONE`, `BANK_ACCOUNT`) via `sanitize_pii`.
-  - **Stage 5 Output Guardrail:** Scrubs output PII and hard-blocks responses that fail safety (`is_safe=False`) or groundedness (`is_grounded=False`) checks.
+- **Mandatory Input & Output Guardrails (`core/guardrails.py` + `config/nemoguardrails/`)**
+  - **NeMo Guardrails (`LLMRails` + Colang):** Runs `self check input` / `self check output` rails (`config/nemoguardrails/config.yml`) and Colang dialog flows (`config/nemoguardrails/rails.co`) for greetings, off-topic queries, and jailbreak attempts—with automatic fallback to the custom `gpt-4o-mini` classifier when `nemoguardrails` is not installed.
+  - **Stage -1 Input Guardrail:** Deterministic injection regexes + NeMo/LLM classification block prompt injections, off-topic queries, and unsafe requests before retrieval; masks PII (`EMAIL`, `PAN`, `GOV_ID`, `PHONE`, `BANK_ACCOUNT`) via `sanitize_pii`.
+  - **Stage 5 Output Guardrail:** Scrubs output PII, runs NeMo `self check output`, and hard-blocks responses that fail safety (`is_safe=False`) or groundedness (`is_grounded=False`) checks.
+- **DeepEval Benchmarking & Live Scoring (`eval/deepeval_eval.py`)**
+  - **Offline Benchmark Suite:** Evaluates golden queries (`eval/test_cases.json`) using DeepEval's `FaithfulnessMetric`, `AnswerRelevancyMetric`, `ContextualPrecisionMetric`, and `ContextualRecallMetric`, exporting results to `eval/latest_deepeval_report.json`.
+  - **Live Per-Turn Scoring:** Run **📊 Run DeepEval on This Answer** directly inside the Streamlit `Trace & Grades` tab.
 - **Adaptive Query Routing (`core/graders.py`)**
   - In **Auto Mode**, `RAGGraders.route_query` classifies each query as `simple` or `complex` and dynamically toggles **RAG-Fusion** (3 alternative queries), **Neo4j Knowledge Graph**, and **Self-RAG**.
 - **Hybrid Retrieval & Local Re-Ranking (`core/retrievers.py`)**
@@ -22,7 +26,7 @@ An end-to-end **Adaptive Hybrid GraphRAG + Self-RAG + Corrective RAG (CRAG)** as
 - **Interactive Streamlit Studio (`app.py`, `ui_components.py`)**
   - Live **UI Color Theme Switcher** (default: `⚡ Neuro Obsidian & Cobalt`, plus `🇮🇳 Civic Indigo & Saffron`, `🌾 Terracotta & Harvest Gold`, `🌊 Midnight Slate & Violet`).
   - Architecture Presets (`Auto`, `Hybrid Graph`, `Standard RAG`, `Graph Only`, `Custom`) synced two-way with sidebar toggles, session telemetry KPIs, and Markdown/JSON export.
-  - Per-response **Stage Flow Stepper**, **Guardrail & Privacy Shield Strip**, **Evidence Mix Bar**, **4-Card Telemetry**, and a **4-Tab Inspector** (SVG radial score gauges, execution timeline, FlashRank chunk scores, Graphviz Neo4j subgraph + filterable triples, and DuckDuckGo source cards).
+  - Per-response **Stage Flow Stepper**, **Guardrail & Privacy Shield Strip** (showing active engine: `NeMo Guardrails + Regex PII` or `Custom LLM + Regex PII`), **Evidence Mix Bar**, **4-Card Telemetry**, and a **4-Tab Inspector** (SVG radial score gauges, execution timeline, on-demand DeepEval metrics, FlashRank chunk scores, Graphviz Neo4j subgraph + filterable triples, and DuckDuckGo source cards).
 
 ---
 
@@ -34,11 +38,18 @@ tn-govt-rag-chatbot/
 ├── ui_components.py            # Themes, sidebar controls, telemetry & 4-tab inspector
 ├── requirements.txt            # Python dependencies
 ├── core/
-│   ├── guardrails.py           # Stage -1 Input Guardrail, PII scrubber & Stage 5 Output Guardrail
+│   ├── guardrails.py           # Stage -1 Input Guardrail, NeMo Guardrails wrapper, PII scrubber & Stage 5 Output Guardrail
 │   ├── graders.py              # Adaptive Router, RAG-Fusion, Self-RAG & CRAG Judge (gpt-4o-mini)
 │   ├── retrievers.py           # FAISS + BM25 + RRF + FlashRank + Neo4j fulltext retriever
 │   ├── web_search.py           # DuckDuckGo fallback (region="in-en") with keyword retry
 │   └── rag_pipeline.py         # HybridGraphRAGPipeline orchestration (@traceable)
+├── config/
+│   └── nemoguardrails/
+│       ├── config.yml          # NeMo Guardrails models, self_check_input & self_check_output prompts
+│       └── rails.co            # Colang dialog flows (greetings, off-topic, jailbreak)
+├── eval/
+│   ├── deepeval_eval.py        # DeepEval batch benchmark & single-turn live evaluator
+│   └── test_cases.json         # Golden evaluation dataset for regression & guardrail checks
 ├── ingestion/
 │   ├── scraper.py              # Playwright + BeautifulSoup + Markdownify TNAU portal scraper
 │   ├── vector_ingest.py        # Markdown header/recursive splitter -> FAISS + chunks.json
@@ -105,9 +116,15 @@ python ingestion/neo4j_ingest.py
 
 ---
 
-## 🧪 CLI Module Checks
+## 🧪 Evaluation & CLI Module Checks
 
-Each core module includes a `__main__` smoke test:
+Run the DeepEval benchmark suite against `eval/test_cases.json`:
+
+```bash
+python eval/deepeval_eval.py
+```
+
+Each core module also includes a `__main__` smoke test:
 
 ```bash
 python core/graders.py

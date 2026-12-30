@@ -25,12 +25,16 @@ def load_pipeline() -> HybridGraphRAGPipeline:
 def serialize_result_meta(result: dict) -> dict:
     """Convert pipeline output into lightweight session-state-safe metadata."""
     return {
+        "query": result.get("query", ""),
+        "answer": result.get("answer", ""),
         "mode_name": result["mode_name"],
         "latency_sec": result["latency_sec"],
         "low_confidence": result["low_confidence"],
         "effective_config": result["effective_config"],
         "route": result["route"],
         "input_guardrail": result.get("input_guardrail"),
+        "guardrail_engine": result.get("guardrail_engine", "Custom LLM + Regex PII"),
+        "nemo_active": result.get("nemo_active", False),
         "guardrail_blocked": result.get("guardrail_blocked", False),
         "output_blocked": result.get("output_blocked", False),
         "output_block_reason": result.get("output_block_reason"),

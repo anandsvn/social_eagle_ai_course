@@ -6,7 +6,13 @@ from typing import Any
 from urllib.parse import urlparse
 
 import streamlit as st
+from core.guardrails import is_nemo_available
 from core.rag_pipeline import RAGConfig
+from eval.deepeval_eval import (
+    build_retrieval_context,
+    evaluate_single_turn,
+    is_deepeval_available,
+)
 
 
 # ------------------------------------------------------------------
@@ -887,6 +893,7 @@ def render_hero_header(cfg: RAGConfig) -> None:
         ("RAG-Fusion", True if cfg.auto_router else cfg.use_fusion),
         ("Self-RAG", True if cfg.auto_router else cfg.use_self_rag),
         (f"CRAG ≥ {cfg.crag_threshold}", cfg.use_crag),
+        ("NeMo Guardrails", cfg.use_nemo_guardrails and is_nemo_available()),
         ("DuckDuckGo", cfg.allow_web_fallback),
     ]
 
@@ -935,6 +942,7 @@ def _init_sidebar_state() -> None:
         "use_fusion": False,
         "use_self_rag": True,
         "use_crag": True,
+        "use_nemo_guardrails": is_nemo_available(),
         "allow_web_fallback": True,
     }
     for key, val in defaults.items():
@@ -1142,6 +1150,19 @@ def render_sidebar(messages: list[dict[str, Any]]) -> RAGConfig:
             help="Always active alongside Stage -1 Input Guardrail (PII, Scope & Safety).",
         )
 
+        nemo_installed = is_nemo_available()
+        if not nemo_installed:
+            st.session_state["use_nemo_guardrails"] = False
+        use_nemo_guardrails = st.toggle(
+            "NeMo Guardrails (Colang + Self-Check)",
+            key="use_nemo_guardrails",
+            disabled=not nemo_installed,
+            help=(
+                "Runs NeMo Guardrails input/output rails alongside regex PII scrubbing."
+                if nemo_installed
+                else "Install nemoguardrails (`pip install nemoguardrails`) to enable."
+            ),
+        )
         allow_web_fallback = st.toggle("DuckDuckGo Web Fallback", key="allow_web_fallback")
 
         # Section 3: Collapsible Tuning Sliders
@@ -1227,6 +1248,7 @@ def render_sidebar(messages: list[dict[str, Any]]) -> RAGConfig:
         use_fusion=use_fusion,
         use_self_rag=use_self_rag,
         use_crag=use_crag,
+        use_nemo_guardrails=use_nemo_guardrails,
         allow_web_fallback=allow_web_fallback,
         crag_threshold=crag_threshold,
         max_retries=max_retries,
@@ -1428,6 +1450,7 @@ def render_response_dashboard(meta: dict[str, Any]) -> None:
     pii_txt = f"Masked ({len(pii_redacted)})" if pii_redacted else "Clean"
     out_cls = "block" if output_blocked else "ok"
     out_txt = "Hard-Blocked" if output_blocked else ("Verified" if crag else "Passed")
+    guard_engine = str(meta.get("guardrail_engine") or "Custom LLM + Regex PII")
 
     st.markdown(
         f"""
@@ -1435,6 +1458,7 @@ def render_response_dashboard(meta: dict[str, Any]) -> None:
             <span class="shield-pill {in_cls}">🛡️ Input Guard: {html.escape(in_txt)}</span>
             <span class="shield-pill {pii_cls}">🔒 PII Scrubber: {html.escape(pii_txt)}</span>
             <span class="shield-pill {out_cls}">⚖️ Output Guard: {html.escape(out_txt)}</span>
+            <span class="shield-pill ok">🧱 Engine: {html.escape(guard_engine)}</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1668,6 +1692,36 @@ def render_response_dashboard(meta: dict[str, Any]) -> None:
                 mime="application/json",
                 key=f"dl_json_{uid}",
             )
+
+            st.divider()
+            st.markdown("**📊 DeepEval Live Metrics (Faithfulness & AnswerRelevancy)**")
+            de_key = f"deepeval_res_{uid}"
+            if not is_deepeval_available():
+                st.caption("Install `deepeval` (`pip install deepeval`) to run live DeepEval scoring.")
+            else:
+                if st.button("📊 Run DeepEval on This Answer", key=f"deepeval_btn_{uid}"):
+                    with st.spinner("Running DeepEval Faithfulness & AnswerRelevancy..."):
+                        st.session_state[de_key] = evaluate_single_turn(
+                            query=meta.get("query", ""),
+                            answer=meta.get("answer", ""),
+                            retrieval_context=build_retrieval_context(meta),
+                        )
+                de_res = st.session_state.get(de_key)
+                if de_res:
+                    if de_res.get("error"):
+                        st.warning(de_res["error"])
+                    else:
+                        de_cols = st.columns(len(de_res["metrics"]))
+                        for col, m in zip(de_cols, de_res["metrics"]):
+                            with col:
+                                status_icon = "✅" if m["passed"] else "⚠️"
+                                st.metric(
+                                    label=f"{status_icon} {m['name']}",
+                                    value=f"{m['score']:.2f} / 1.0",
+                                    delta=f"Threshold ≥ {m['threshold']}",
+                                )
+                                if m.get("reason"):
+                                    st.caption(m["reason"])
 
         # Tab 2: Vector & BM25 Chunks with FlashRank Confidence Bars
         with tab_chunks:

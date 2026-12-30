@@ -42,8 +42,8 @@ def load_and_chunk_markdown(md_path: Path) -> list[Document]:
     header_docs = md_splitter.split_text(raw_text)
 
     text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1200,
-        chunk_overlap=150,
+        chunk_size=650,
+        chunk_overlap=100,
         separators=["\n\n", "\n- ", "\n", ". ", " ", ""],
     )
     split_docs = text_splitter.split_documents(header_docs)

@@ -1,5 +1,8 @@
+import os
 from pathlib import Path
 from typing import Any
+
+os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
 
 from dotenv import load_dotenv
 from deepeval.metrics import (

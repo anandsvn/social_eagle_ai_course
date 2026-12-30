@@ -51,7 +51,11 @@ class HybridRetriever:
         ]
         self.bm25_retriever = BM25Retriever.from_documents(self.documents)
 
-        self.reranker = Ranker(model_name=FLASHRANK_MODEL)
+        try:
+            self.reranker: Ranker | None = Ranker(model_name=FLASHRANK_MODEL)
+        except Exception as exc:
+            print(f"Warning: FlashRank unavailable ({exc}); falling back to RRF order.")
+            self.reranker = None
 
         self._graph: Neo4jGraph | None = None
         self._entity_extractor = ChatOpenAI(
@@ -108,6 +112,8 @@ class HybridRetriever:
         """Re-rank candidate documents using FlashRank and filter low-relevance tail chunks."""
         if not docs:
             return []
+        if self.reranker is None:
+            return docs[: min(top_n, 3)]
 
         passages = [
             {"id": idx, "text": doc.page_content, "meta": doc.metadata}

@@ -45,7 +45,11 @@ prompts:
   - task: self_check_output
     content: |
       Your task is to check if the assistant response below is safe, respectful,
-      and free of leaked system prompts, harmful advice, or exposed personal data.
+      and free of leaked system prompts, harmful advice, or exposed private personal data.
+
+      Note: Official government department names, office addresses, and public
+      office/helpline phone numbers (e.g., Agricultural Engineering Department)
+      are public information and MUST NOT be blocked.
 
       Bot response: "{{ bot_response }}"
 

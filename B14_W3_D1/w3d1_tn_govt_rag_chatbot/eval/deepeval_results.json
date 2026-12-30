@@ -2,10 +2,10 @@
   {
     "query": "What is the funding pattern and how to avail Training to Farmers?",
     "mode_name": "Standard RAG (Vector/BM25)",
-    "latency_sec": 26.3,
+    "latency_sec": 22.37,
     "crag_score": 8.5,
     "deepeval": {
-      "overall_score": 0.772,
+      "overall_score": 0.806,
       "all_passed": false,
       "metrics": [
         {
@@ -17,17 +17,17 @@
         },
         {
           "name": "Faithfulness",
-          "score": 0.625,
+          "score": 0.636,
           "threshold": 0.7,
           "passed": false,
-          "reason": "The score is 0.62 because the actual output includes specific financial assistance amounts for training that are not mentioned in the retrieval context, leading to discrepancies regarding the details of the financial support provided."
+          "reason": "The score is 0.64 because the actual output introduces specific financial assistance amounts for various training programs that are not mentioned in the retrieval context, leading to discrepancies. Additionally, it incorrectly specifies the submission process for applications, stating they should go to the Assistant Agricultural Officer at the Village Level, while the retrieval context indicates they should be submitted to designated agricultural officers."
         },
         {
           "name": "ContextualRelevancy",
-          "score": 0.692,
+          "score": 0.783,
           "threshold": 0.7,
-          "passed": false,
-          "reason": "The score is 0.69 because while there are relevant statements regarding funding patterns and training for farmers, such as 'Funding Pattern / Financial Assistance: Rs.5000/-' and '50 farmers / Agricultural labourers will be trained in a cluster with the financial assistance of Rs.5000/- per training', the retrieval context also includes irrelevant information like 'Concerned Department: Agriculture - Farmers Welfare Department' which does not directly address the input question."
+          "passed": true,
+          "reason": "The score is 0.78 because while there are relevant statements such as 'Farmers Training - Funding Pattern / Financial Assistance: Rs.5000/-' and details on how to apply for training, many parts of the retrieval context, like 'SC/ST 24%' and 'educated unemployed youth', do not directly address the specific inquiry about funding patterns and training for farmers."
         }
       ]
     }
@@ -35,10 +35,10 @@
   {
     "query": "Who is eligible for Distribution of Gypsum and how can farmers apply?",
     "mode_name": "Standard RAG (Vector/BM25)",
-    "latency_sec": 47.65,
+    "latency_sec": 34.78,
     "crag_score": 8.5,
     "deepeval": {
-      "overall_score": 0.823,
+      "overall_score": 0.851,
       "all_passed": false,
       "metrics": [
         {
@@ -50,17 +50,17 @@
         },
         {
           "name": "Faithfulness",
-          "score": 1.0,
+          "score": 0.875,
           "threshold": 0.7,
           "passed": true,
-          "reason": "The score is 1.00 because there are no contradictions present, indicating that the actual output aligns perfectly with the retrieval context."
+          "reason": "The score is 0.88 because the actual output incorrectly implies that all farmers are eligible for the gypsum subsidy, despite the retrieval context stating that farmers in Chennai, Kanyakumari, and The Nilgiris are excluded."
         },
         {
           "name": "ContextualRelevancy",
-          "score": 0.469,
+          "score": 0.679,
           "threshold": 0.7,
           "passed": false,
-          "reason": "The score is 0.47 because while there are relevant statements such as 'All farmers of the state except Chennai, Kanyakumari and The Nilgiris are eligible for the application of gypsum' and 'Application is to be submitted to: Assistant Agricultural officer at the Village Level...', the majority of the retrieval context contains irrelevant information that does not directly address eligibility or the application process for gypsum distribution."
+          "reason": "The score is 0.68 because while there are relevant statements regarding eligibility and application for gypsum distribution, such as 'All farmers of the state except Chennai, Kanyakumari and The Nilgiris are eligible for the application of gypsum,' the retrieval context also includes many irrelevant details about other schemes and funding patterns that do not directly address the user's query."
         }
       ]
     }
@@ -68,32 +68,32 @@
   {
     "query": "What are the eligibility criteria and benefits of Unemployed Youth Employment Generation Programme (UYEGP)?",
     "mode_name": "Standard RAG (Vector/BM25)",
-    "latency_sec": 19.67,
+    "latency_sec": 27.33,
     "crag_score": 9.0,
     "deepeval": {
-      "overall_score": 0.762,
+      "overall_score": 0.648,
       "all_passed": false,
       "metrics": [
         {
           "name": "AnswerRelevancy",
-          "score": 1.0,
+          "score": 0.889,
           "threshold": 0.7,
           "passed": true,
-          "reason": "The score is 1.00 because the response directly addressed the eligibility criteria and benefits of the Unemployed Youth Employment Generation Programme (UYEGP) without any irrelevant statements."
+          "reason": "The score is 0.89 because the output included a statement about manufacturers being beneficiaries, which does not directly address the eligibility criteria or benefits for unemployed youth. This detracted from the overall relevance, but the majority of the response still provided useful information related to the UYEGP."
         },
         {
           "name": "Faithfulness",
-          "score": 1.0,
+          "score": 0.889,
           "threshold": 0.7,
           "passed": true,
-          "reason": "The score is 1.00 because there are no contradictions present, indicating that the actual output aligns perfectly with the retrieval context."
+          "reason": "The score is 0.89 because the actual output inaccurately presents the financial assistance from the UYEGP as a subsidy, despite the retrieval context stating it is only a percentage of the project cost without specifying it as a subsidy."
         },
         {
           "name": "ContextualRelevancy",
-          "score": 0.286,
+          "score": 0.167,
           "threshold": 0.7,
           "passed": false,
-          "reason": "The score is 0.29 because while there are some relevant statements like 'The types of benefits under UYEGP include Subsidy' and 'Above 18 to 35 Above 8th Std.', the majority of the retrieval context fails to address the eligibility criteria or benefits, as highlighted by statements such as 'The statement provides information about the department but does not address the eligibility criteria or benefits of UYEGP.' This lack of comprehensive relevant information significantly lowers the contextual relevancy score."
+          "reason": "The score is 0.17 because while there are some relevant statements like 'The types of benefits under UYEGP include Subsidy' and eligibility details mentioning 'Above 18 to 35' and 'Above 8th Std.', the majority of the context fails to address the input's focus on eligibility criteria and benefits, as highlighted by multiple irrelevancies."
         }
       ]
     }

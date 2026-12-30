@@ -137,7 +137,7 @@ Original Query: {query}"""
 Do NOT answer the user's question. Only evaluate whether the retrieved context below is relevant and sufficient to answer it accurately.
 
 Scoring Rubric (0 to 10):
-- 8.0 to 10.0: Directly contains the exact facts/figures needed to answer the question.
+- 8.0 to 10.0: Directly contains the exact facts/figures needed to answer the question (if VECTOR / BM25 CONTEXT already contains the exact scheme name and the requested details such as districts/officers/rates, score >= 8.0 even if Knowledge Graph has fewer triples or adjacent schemes appear in the same chunk).
 - 5.0 to 7.4: Partially relevant or missing key details required to fully answer.
 - 0.0 to 4.9: Irrelevant or off-topic (e.g., asking about 2026 schemes or unrelated topics not in the docs).
 

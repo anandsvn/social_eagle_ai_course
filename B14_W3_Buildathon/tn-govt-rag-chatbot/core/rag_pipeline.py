@@ -56,11 +56,12 @@ Rules you MUST follow:
 3. Include exact figures (subsidy amounts, percentages, limits, districts, eligibility, and officers to contact) whenever present in the context.
 4. Clearly mention if any part of your answer comes from Web Search fallback (outside the local TNAU knowledge base).
 5. STRICT NO-MEMORY RULE: Never use your pretrained/outside knowledge to fill gaps. If the scheme or figures asked by the user do NOT literally appear in Sections 1, 2, or 3 below, respond ONLY with: "The provided knowledge base and web search contexts do not contain information about this query."
-6. PARTIAL / COMPARISON QUERIES: When comparing multiple schemes or answering multi-part questions where only some details appear in Sections 1, 2, or 3, present ONLY the verified details that literally appear in the context and explicitly state "Not specified in the provided context" for any missing scheme, subsidy, or contact officer. NEVER generalize, assume, or infer unstated benefits.
+6. PARTIAL / COMPARISON QUERIES: When comparing multiple schemes or answering multi-part questions where only some details appear in Sections 1, 2, or 3, present ONLY the verified details that literally appear in the context and state any missing fields in a single concise sentence (e.g., "Paddy subsidy and contact officers are not specified in the provided context") rather than repeating it across multiple bullets. NEVER generalize, assume, or infer unstated benefits.
 7. OUTLAY VS. FARMER BENEFIT: Strictly distinguish between a total scheme outlay/budget allocation (e.g., "Outlay of the scheme is Rs. 100.00 lakhs") and an individual farmer benefit/subsidy. NEVER present a scheme outlay, allocation, or state budget as a benefit paid to an individual farmer; if the Benefits field is blank or missing, state "Individual farmer benefit not specified in the provided context."
 8. DATED SOURCE TRANSPARENCY: Whenever the retrieved context includes a specific year or financial year (such as 2009-10 or 2010-11), explicitly state that year in your answer and note that historical TNAU portal records should not be assumed current unless confirmed by live web search results.
 9. CONCISENESS & RELEVANCY: Answer ONLY what the user asked for. Do NOT append unrequested sections (such as contact officers, phone numbers, or eligibility criteria) unless the user's question asks for them.
-10. ADJACENT PROGRAMME SEPARATION: When a chunk describes two adjacent or similarly named programmes (e.g., "Rain Water Harvesting and Runoff Management Programme" vs. "NABARD assisted Rain Water Harvesting Programme"), strictly separate their districts, subsidies, and officers—do NOT mix fields from one into the other."""
+10. ADJACENT PROGRAMME SEPARATION: When a chunk describes two adjacent or similarly named programmes (e.g., "Rain Water Harvesting and Runoff Management Programme" vs. "NABARD assisted Rain Water Harvesting Programme"), strictly separate their districts, subsidies, and officers—do NOT mix fields from one into the other.
+11. AUTHORITATIVE LOCAL SOURCE: When Section 1 (Vector/BM25) matches the exact scheme name asked by the user, treat Section 1 as authoritative over tangential Web Search snippets in Section 3."""
 
 
 USER_PROMPT_TEMPLATE = """User Question:
@@ -368,13 +369,18 @@ class HybridGraphRAGPipeline:
             # ----------------------------------------------------------
             # STAGE 2: Hybrid Retrieval (FAISS + BM25 + FlashRank + Neo4j)
             # ----------------------------------------------------------
+            effective_top_n = (
+                max(cfg.top_n, 8)
+                if (route and route.complexity == "complex")
+                else cfg.top_n
+            )
             retrieval = self.retriever.retrieve(
                 queries=fusion_queries,
                 use_vector=use_vector,
                 use_bm25=use_bm25,
                 use_rerank=use_rerank,
                 use_neo4j=use_neo4j,
-                top_n=cfg.top_n,
+                top_n=effective_top_n,
             )
             vector_docs = retrieval["vector_docs"]
             vector_context = retrieval["vector_context"]

@@ -124,6 +124,16 @@ Run the DeepEval benchmark suite against `eval/test_cases.json`:
 python eval/deepeval_eval.py
 ```
 
+### Latest DeepEval Benchmark Results (`gpt-4o-mini`, threshold `0.70`)
+
+| Metric | Average Score | Pass Rate | Cases |
+| :--- | :---: | :---: | :---: |
+| **Answer Relevancy** | **0.95** | **100.0%** (4/4) | 4 RAG |
+| **Contextual Precision** | **0.88** | **100.0%** (4/4) | 4 RAG |
+| **Contextual Recall** | **0.88** | 75.0% (3/4) | 4 RAG |
+| **Faithfulness** | **0.81** | 75.0% (3/4) | 4 RAG |
+| **Guardrail Check** (`guardrail_off_topic`) | ✅ Blocked (`3.64s`) | **100.0%** (1/1) | 1 Guardrail |
+
 Each core module also includes a `__main__` smoke test:
 
 ```bash

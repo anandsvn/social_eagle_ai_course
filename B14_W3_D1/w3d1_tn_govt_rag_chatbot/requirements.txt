@@ -11,6 +11,7 @@ neo4j
 faiss-cpu
 rank-bm25
 flashrank
+tokenizers<1.0.0
 duckduckgo-search
 streamlit
 python-dotenv

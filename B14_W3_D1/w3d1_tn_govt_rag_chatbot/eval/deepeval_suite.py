@@ -1,6 +1,9 @@
 import json
+import os
 import sys
 from pathlib import Path
+
+os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -83,6 +86,8 @@ def run_benchmark() -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Saved DeepEval benchmark report to: {out_path}")
+    sys.stdout.flush()
+    os._exit(0)
 
 
 if __name__ == "__main__":

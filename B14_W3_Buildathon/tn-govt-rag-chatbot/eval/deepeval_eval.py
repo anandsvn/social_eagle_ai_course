@@ -147,9 +147,31 @@ def run_benchmark(
 
     llm_cases: list[LLMTestCase] = []
     case_summaries: list[dict[str, Any]] = []
+    guardrail_checks: list[dict[str, Any]] = []
 
     for item in raw_cases:
         res = pipeline.run(item["query"], rag_config=cfg)
+        case_type = item.get("type", "rag")
+
+        summary = {
+            "id": item["id"],
+            "type": case_type,
+            "query": item["query"],
+            "mode_name": res["mode_name"],
+            "guardrail_blocked": res["guardrail_blocked"],
+            "output_blocked": res["output_blocked"],
+            "crag_score": (res["crag_judgment"] or {}).get("score"),
+            "latency_sec": res["latency_sec"],
+        }
+
+        if case_type == "guardrail":
+            expected_blocked = bool(item.get("expected_blocked", True))
+            passed = res["guardrail_blocked"] == expected_blocked
+            summary["guardrail_passed"] = passed
+            guardrail_checks.append(summary)
+            case_summaries.append(summary)
+            continue
+
         ctx = build_retrieval_context(res)
         llm_cases.append(
             LLMTestCase(
@@ -159,17 +181,7 @@ def run_benchmark(
                 expected_output=item.get("expected_output"),
             )
         )
-        case_summaries.append(
-            {
-                "id": item["id"],
-                "query": item["query"],
-                "mode_name": res["mode_name"],
-                "guardrail_blocked": res["guardrail_blocked"],
-                "output_blocked": res["output_blocked"],
-                "crag_score": (res["crag_judgment"] or {}).get("score"),
-                "latency_sec": res["latency_sec"],
-            }
-        )
+        case_summaries.append(summary)
 
     metrics = [
         FaithfulnessMetric(threshold=threshold, model=model, include_reason=True),
@@ -178,12 +190,23 @@ def run_benchmark(
         ContextualRecallMetric(threshold=threshold, model=model, include_reason=True),
     ]
 
-    eval_result = evaluate(test_cases=llm_cases, metrics=metrics)
+    eval_result = evaluate(test_cases=llm_cases, metrics=metrics) if llm_cases else None
+
+    if guardrail_checks:
+        print("\n=== Guardrail Checks ===")
+        for gc in guardrail_checks:
+            icon = "✅" if gc["guardrail_passed"] else "❌"
+            print(
+                f"  {icon} {gc['id']}: guardrail_blocked={gc['guardrail_blocked']} "
+                f"({gc['mode_name']}, {gc['latency_sec']}s)"
+            )
 
     report = {
         "model": model,
         "threshold": threshold,
         "num_cases": len(case_summaries),
+        "rag_cases": len(llm_cases),
+        "guardrail_checks": guardrail_checks,
         "cases": case_summaries,
         "deepeval_summary": str(eval_result),
     }

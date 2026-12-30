@@ -2,11 +2,11 @@
   {
     "query": "What is the funding pattern and how to avail Training to Farmers?",
     "mode_name": "Standard RAG (Vector/BM25)",
-    "latency_sec": 25.16,
+    "latency_sec": 26.3,
     "crag_score": 8.5,
     "deepeval": {
-      "overall_score": 0.909,
-      "all_passed": true,
+      "overall_score": 0.772,
+      "all_passed": false,
       "metrics": [
         {
           "name": "AnswerRelevancy",
@@ -17,17 +17,17 @@
         },
         {
           "name": "Faithfulness",
-          "score": 0.9,
+          "score": 0.625,
           "threshold": 0.7,
-          "passed": true,
-          "reason": "The score is 0.90 because the actual output introduces financial assistance of Rs. 5000 per training for 50 farmers, which is not mentioned in the retrieval context."
+          "passed": false,
+          "reason": "The score is 0.62 because the actual output includes specific financial assistance amounts for training that are not mentioned in the retrieval context, leading to discrepancies regarding the details of the financial support provided."
         },
         {
           "name": "ContextualRelevancy",
-          "score": 0.826,
+          "score": 0.692,
           "threshold": 0.7,
-          "passed": true,
-          "reason": "The score is 0.83 because while there are relevant statements regarding funding patterns and training for farmers, such as '50 farmers / Agricultural labourers will be trained in a cluster with the financial assistance of Rs.5000/-', the context also includes irrelevant mentions of 'Manufacturers' and 'educated unemployed youth' which detract from the overall relevance."
+          "passed": false,
+          "reason": "The score is 0.69 because while there are relevant statements regarding funding patterns and training for farmers, such as 'Funding Pattern / Financial Assistance: Rs.5000/-' and '50 farmers / Agricultural labourers will be trained in a cluster with the financial assistance of Rs.5000/- per training', the retrieval context also includes irrelevant information like 'Concerned Department: Agriculture - Farmers Welfare Department' which does not directly address the input question."
         }
       ]
     }
@@ -35,51 +35,18 @@
   {
     "query": "Who is eligible for Distribution of Gypsum and how can farmers apply?",
     "mode_name": "Standard RAG (Vector/BM25)",
-    "latency_sec": 41.93,
+    "latency_sec": 47.65,
     "crag_score": 8.5,
     "deepeval": {
-      "overall_score": 0.737,
+      "overall_score": 0.823,
       "all_passed": false,
       "metrics": [
         {
           "name": "AnswerRelevancy",
-          "score": 0.833,
+          "score": 1.0,
           "threshold": 0.7,
           "passed": true,
-          "reason": "The score is 0.83 because while the response provides useful information about eligibility and application processes, it includes irrelevant details about locations where the scheme is not available, which detracts from the main focus of the question."
-        },
-        {
-          "name": "Faithfulness",
-          "score": 0.833,
-          "threshold": 0.7,
-          "passed": true,
-          "reason": "The score is 0.83 because while the context mentions that farmers in Chennai, Kanyakumari, and The Nilgiris are excluded from certain agricultural subsidies, it does not clarify whether the gypsum subsidy is included in those exclusions, leading to a potential misunderstanding."
-        },
-        {
-          "name": "ContextualRelevancy",
-          "score": 0.545,
-          "threshold": 0.7,
-          "passed": false,
-          "reason": "The score is 0.55 because while there are relevant statements such as 'All farmers of the state except Chennai, Kanyakumari and The Nilgiris are eligible for the application of gypsum' and 'Application is to be submitted to: Assistant Agricultural officer at the Village Level...', the retrieval context also contains numerous irrelevant details that do not directly address eligibility or application processes, such as financial assistance details and unrelated schemes."
-        }
-      ]
-    }
-  },
-  {
-    "query": "What are the eligibility criteria and benefits of Unemployed Youth Employment Generation Programme (UYEGP)?",
-    "mode_name": "Standard RAG (Vector/BM25)",
-    "latency_sec": 24.38,
-    "crag_score": 8.5,
-    "deepeval": {
-      "overall_score": 0.616,
-      "all_passed": false,
-      "metrics": [
-        {
-          "name": "AnswerRelevancy",
-          "score": 0.75,
-          "threshold": 0.7,
-          "passed": true,
-          "reason": "The score is 0.75 because while the response includes some relevant information, it also contains irrelevant statements about contact information and assistance that do not directly address the eligibility criteria or benefits of the UYEGP."
+          "reason": "The score is 1.00 because the response directly addresses the eligibility for gypsum distribution and the application process for farmers without any irrelevant statements."
         },
         {
           "name": "Faithfulness",
@@ -90,10 +57,43 @@
         },
         {
           "name": "ContextualRelevancy",
-          "score": 0.098,
+          "score": 0.469,
           "threshold": 0.7,
           "passed": false,
-          "reason": "The score is 0.10 because the retrieval context primarily lacks specific details on eligibility criteria and benefits of UYEGP, despite mentioning that 'Types of benefits under UYEGP include Subsidy.' and 'Above 18 to 35 Above 8th Std.' which are relevant but insufficient to fully address the input query."
+          "reason": "The score is 0.47 because while there are relevant statements such as 'All farmers of the state except Chennai, Kanyakumari and The Nilgiris are eligible for the application of gypsum' and 'Application is to be submitted to: Assistant Agricultural officer at the Village Level...', the majority of the retrieval context contains irrelevant information that does not directly address eligibility or the application process for gypsum distribution."
+        }
+      ]
+    }
+  },
+  {
+    "query": "What are the eligibility criteria and benefits of Unemployed Youth Employment Generation Programme (UYEGP)?",
+    "mode_name": "Standard RAG (Vector/BM25)",
+    "latency_sec": 19.67,
+    "crag_score": 9.0,
+    "deepeval": {
+      "overall_score": 0.762,
+      "all_passed": false,
+      "metrics": [
+        {
+          "name": "AnswerRelevancy",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "reason": "The score is 1.00 because the response directly addressed the eligibility criteria and benefits of the Unemployed Youth Employment Generation Programme (UYEGP) without any irrelevant statements."
+        },
+        {
+          "name": "Faithfulness",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "reason": "The score is 1.00 because there are no contradictions present, indicating that the actual output aligns perfectly with the retrieval context."
+        },
+        {
+          "name": "ContextualRelevancy",
+          "score": 0.286,
+          "threshold": 0.7,
+          "passed": false,
+          "reason": "The score is 0.29 because while there are some relevant statements like 'The types of benefits under UYEGP include Subsidy' and 'Above 18 to 35 Above 8th Std.', the majority of the retrieval context fails to address the eligibility criteria or benefits, as highlighted by statements such as 'The statement provides information about the department but does not address the eligibility criteria or benefits of UYEGP.' This lack of comprehensive relevant information significantly lowers the contextual relevancy score."
         }
       ]
     }

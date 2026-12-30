@@ -99,9 +99,13 @@ class HybridRetriever:
         return fused_docs
 
     def _rerank_documents(
-        self, query: str, docs: list[Document], top_n: int = 5
+        self,
+        query: str,
+        docs: list[Document],
+        top_n: int = 5,
+        min_score: float = 0.15,
     ) -> list[Document]:
-        """Re-rank candidate documents using FlashRank cross-encoder."""
+        """Re-rank candidate documents using FlashRank and filter low-relevance tail chunks."""
         if not docs:
             return []
 
@@ -113,9 +117,12 @@ class HybridRetriever:
         results = self.reranker.rerank(rerank_request)
 
         reranked_docs: list[Document] = []
-        for item in results[:top_n]:
+        for idx, item in enumerate(results[:top_n]):
+            score = round(float(item["score"]), 4)
+            if idx >= 2 and score < min_score:
+                continue
             meta = dict(item["meta"])
-            meta["rerank_score"] = round(float(item["score"]), 4)
+            meta["rerank_score"] = score
             reranked_docs.append(Document(page_content=item["text"], metadata=meta))
         return reranked_docs
 

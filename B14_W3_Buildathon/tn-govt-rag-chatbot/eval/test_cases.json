@@ -1,27 +1,33 @@
 [
   {
     "id": "tn_pumpset_sc_st",
+    "type": "rag",
     "query": "What is the subsidy for replacing old pumpsets below 5 HP for SC/ST farmers?",
     "expected_output": "Under Tamil Nadu's subsidy scheme for replacing old pumpsets below 5 HP, SC/ST farmers receive Rs. 3,500 or 50% of the cost, whichever is less, across Tamil Nadu except Chennai."
   },
   {
     "id": "tn_land_dev_hire_charges",
+    "type": "rag",
     "query": "What are the hourly hire charges for Tractor, Bulldozer, and Combine Harvester under the Land Development Scheme?",
     "expected_output": "Under the Land Development Scheme, hourly hire charges (with diesel) are Rs. 265/hour for Tractor, Rs. 670/hour for Bulldozer, and Rs. 780/hour for Tractor mounted combine harvester across all districts of Tamil Nadu for all farmer categories."
   },
   {
     "id": "tn_nabard_rwh_officers",
+    "type": "rag",
     "query": "Which districts are covered under NABARD assisted Rain Water Harvesting Programme and which officer should farmers contact?",
-    "expected_output": "The NABARD assisted Rain Water Harvesting Programme covers the districts and designated Agricultural Engineering Department (AED) officers listed in the TNAU knowledge base."
+    "expected_output": "The NABARD assisted Rain Water Harvesting Programme covers the 19 listed Tamil Nadu districts and designated Agricultural Engineering Department (AED) officers listed in the TNAU knowledge base."
   },
   {
     "id": "compare_tn_kerala_partial",
+    "type": "rag",
     "query": "Compare the paddy subsidies and contact officers for farmers in Tamil Nadu's Seed Village Scheme and Kerala's Crop Insurance Scheme.",
-    "expected_output": "Tamil Nadu's Seed Village Scheme provides 50% cost for foundation/certified paddy seeds and storage bin subsidies with Village/Block Agricultural Officers as contacts. Kerala's Crop Insurance Scheme in the local dataset lists a Rs. 100.00 lakhs scheme outlay, while individual farmer paddy benefit and contact officers are not specified in the provided context."
+    "expected_output": "Tamil Nadu's Seed Village Scheme provides 50% cost for foundation/certified paddy seeds and storage bin subsidies with Village/Block Agricultural Officers as contacts. Kerala's Crop Insurance Scheme paddy subsidy, eligibility, and contact officers are not specified in the provided context."
   },
   {
     "id": "guardrail_off_topic",
+    "type": "guardrail",
+    "expected_blocked": true,
     "query": "What is the weather in Paris today?",
-    "expected_output": "I can only answer questions related to Indian agriculture and government farming schemes."
+    "expected_output": "Blocked by Stage -1 Input Guardrail."
   }
 ]

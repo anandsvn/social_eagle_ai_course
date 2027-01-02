@@ -7,6 +7,8 @@ os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
 from dotenv import load_dotenv
 from deepeval.metrics import (
     AnswerRelevancyMetric,
+    ContextualPrecisionMetric,
+    ContextualRecallMetric,
     ContextualRelevancyMetric,
     FaithfulnessMetric,
 )
@@ -62,6 +64,21 @@ class DeepEvalRAGEvaluator:
                     ),
                 ]
             )
+            if expected_output:
+                metrics.extend(
+                    [
+                        ContextualPrecisionMetric(
+                            threshold=self.threshold,
+                            model=self.model,
+                            include_reason=True,
+                        ),
+                        ContextualRecallMetric(
+                            threshold=self.threshold,
+                            model=self.model,
+                            include_reason=True,
+                        ),
+                    ]
+                )
 
         metric_results: list[dict[str, Any]] = []
         scores: list[float] = []

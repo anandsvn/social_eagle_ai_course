@@ -16,6 +16,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 INPUT_MD_PATH = PROJECT_ROOT / "data" / "tn_govt_data.md"
 LLM_MODEL = "gpt-4o-mini"
+PROJECT_ID = "buildathon_tn_govt_rag_chatbot"
 
 # Set to True so re-running this script refreshes the graph cleanly without duplicates
 CLEAR_EXISTING_GRAPH = True
@@ -157,6 +158,11 @@ def ingest_to_neo4j() -> None:
         "CREATE FULLTEXT INDEX entity_id_index IF NOT EXISTS "
         "FOR (e:__Entity__) ON EACH [e.id]"
     )
+    graph.query(
+        "MERGE (m:_ProjectMeta {key: 'active_project'}) "
+        "SET m.project_id = $project_id",
+        params={"project_id": PROJECT_ID},
+    )
     graph.refresh_schema()
 
     print("\n--- Neo4j Ingestion Summary ---")
@@ -178,6 +184,29 @@ def ingest_to_neo4j() -> None:
     )
     for row in samples:
         print(f"  ({row['source']}) -[:{row['relation']}]-> ({row['target']})")
+
+
+def ensure_neo4j_project_data() -> bool:
+    """Ensure Aura DB holds this project's graph; if another project's data is loaded, wipe and re-ingest."""
+    try:
+        graph = connect_neo4j()
+        rows = graph.query(
+            "MATCH (m:_ProjectMeta {key: 'active_project'}) RETURN m.project_id AS pid LIMIT 1"
+        )
+        active_pid = rows[0]["pid"] if rows else None
+        if active_pid == PROJECT_ID:
+            print(f"Neo4j already synced for project '{PROJECT_ID}'.")
+            return True
+
+        print(
+            f"Neo4j active project is '{active_pid}' (expected '{PROJECT_ID}'). "
+            "Wiping Aura DB and loading current project graph..."
+        )
+        ingest_to_neo4j()
+        return True
+    except Exception as exc:
+        print(f"Warning: Neo4j auto-sync skipped ({exc}).")
+        return False
 
 
 if __name__ == "__main__":

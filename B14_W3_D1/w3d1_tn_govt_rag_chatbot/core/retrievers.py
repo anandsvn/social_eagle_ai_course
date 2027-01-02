@@ -33,6 +33,20 @@ class ExtractedEntities(BaseModel):
     )
 
 
+class CompressedChunk(BaseModel):
+    chunk_index: int
+    relevant_excerpt: str = Field(
+        description=(
+            "Verbatim sentences/lines from this chunk that directly help answer the query. "
+            "Empty string if nothing in the chunk is relevant."
+        )
+    )
+
+
+class CompressedContextList(BaseModel):
+    chunks: list[CompressedChunk]
+
+
 class HybridRetriever:
     """Unified retriever for FAISS Vector DB, BM25, FlashRank Re-ranker, and Neo4j Graph."""
 
@@ -61,6 +75,9 @@ class HybridRetriever:
         self._entity_extractor = ChatOpenAI(
             model="gpt-4o-mini", temperature=0
         ).with_structured_output(ExtractedEntities)
+        self._context_compressor = ChatOpenAI(
+            model="gpt-4o-mini", temperature=0
+        ).with_structured_output(CompressedContextList)
 
     @property
     def graph(self) -> Neo4jGraph | None:
@@ -158,8 +175,46 @@ class HybridRetriever:
         candidates = fused_docs[:15]
 
         if use_rerank:
-            return self._rerank_documents(queries[0], candidates, top_n=top_n)
-        return candidates[:top_n]
+            ranked = self._rerank_documents(queries[0], candidates, top_n=top_n)
+        else:
+            ranked = candidates[:top_n]
+        return self._compress_chunks(queries[0], ranked)
+
+    def _compress_chunks(self, query: str, docs: list[Document]) -> list[Document]:
+        """Extract only verbatim relevant lines per chunk to remove metadata/table noise."""
+        if not docs:
+            return []
+
+        chunks_block = "\n\n".join(
+            f"[CHUNK {idx}]\n{doc.page_content}" for idx, doc in enumerate(docs)
+        )
+        prompt = f"""Extract ONLY the verbatim sentences/facts from each chunk that directly answer or support answering the User Question.
+
+Rules:
+- Copy exact facts, numbers, eligibility rules, benefits, districts, and officer titles verbatim (never paraphrase or invent).
+- Drop boilerplate metadata lines (e.g., Source URL, Concerned Department, Organisation Name, Sponsored By, Scheme Type, Uploaded Documents) unless the question specifically asks for them.
+- Drop neighboring unrelated schemes or unrelated table rows.
+- Include the scheme name header if present so context remains clear.
+- If a chunk has NOTHING relevant to the question, return an empty string for relevant_excerpt.
+
+User Question:
+{query}
+
+Chunks:
+{chunks_block}"""
+        try:
+            res = self._context_compressor.invoke(prompt)
+            by_idx = {c.chunk_index: c.relevant_excerpt.strip() for c in res.chunks}
+            compressed: list[Document] = []
+            for idx, doc in enumerate(docs):
+                excerpt = by_idx.get(idx, "")
+                if excerpt:
+                    meta = dict(doc.metadata)
+                    compressed.append(Document(page_content=excerpt, metadata=meta))
+            return compressed or docs[:1]
+        except Exception as exc:
+            print(f"Context compression warning: {exc}")
+            return docs
 
     @staticmethod
     def _build_lucene_query(entity: str) -> str:

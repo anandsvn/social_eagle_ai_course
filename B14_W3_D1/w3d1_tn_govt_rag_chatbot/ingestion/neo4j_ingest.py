@@ -17,6 +17,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 INPUT_MD_PATH = PROJECT_ROOT / "data" / "tn_govt_schemes.md"
 LLM_MODEL = "gpt-4o-mini"
+PROJECT_ID = "w3d1_tn_govt_rag_chatbot"
 
 ALLOWED_NODES = [
     "Scheme",
@@ -43,11 +44,14 @@ ALLOWED_RELATIONSHIPS = [
 
 
 def load_graph_chunks(md_path: Path) -> list[Document]:
-    """Load Markdown into scheme-level chunks so details stay together."""
+    """Load structured scheme sections into graph chunks (excluding raw PDF dump for speed)."""
     if not md_path.exists():
         raise FileNotFoundError(f"Markdown file not found at {md_path}.")
 
     raw_text = md_path.read_text(encoding="utf-8")
+    pdf_marker = "## Reference PDF Documents"
+    if pdf_marker in raw_text:
+        raw_text = raw_text.split(pdf_marker, 1)[0]
 
     headers_to_split_on = [
         ("#", "doc_title"),
@@ -105,7 +109,7 @@ def connect_neo4j() -> Neo4jGraph:
     return Neo4jGraph(url=uri, username=username, password=password, refresh_schema=False)
 
 
-def ingest_to_neo4j(clear_existing: bool = False) -> None:
+def ingest_to_neo4j(clear_existing: bool = True) -> None:
     graph = connect_neo4j()
 
     if clear_existing:
@@ -146,6 +150,11 @@ def ingest_to_neo4j(clear_existing: bool = False) -> None:
         "CREATE FULLTEXT INDEX entity_id_index IF NOT EXISTS "
         "FOR (e:__Entity__) ON EACH [e.id]"
     )
+    graph.query(
+        "MERGE (m:_ProjectMeta {key: 'active_project'}) "
+        "SET m.project_id = $project_id",
+        params={"project_id": PROJECT_ID},
+    )
     graph.refresh_schema()
 
     print("\n--- Neo4j Ingestion Summary ---")
@@ -160,12 +169,35 @@ def ingest_to_neo4j(clear_existing: bool = False) -> None:
     )
 
 
+def ensure_neo4j_project_data() -> bool:
+    """Ensure Aura DB holds this project's graph; if another project's data is loaded, wipe and re-ingest."""
+    try:
+        graph = connect_neo4j()
+        rows = graph.query(
+            "MATCH (m:_ProjectMeta {key: 'active_project'}) RETURN m.project_id AS pid LIMIT 1"
+        )
+        active_pid = rows[0]["pid"] if rows else None
+        if active_pid == PROJECT_ID:
+            print(f"Neo4j already synced for project '{PROJECT_ID}'.")
+            return True
+
+        print(
+            f"Neo4j active project is '{active_pid}' (expected '{PROJECT_ID}'). "
+            "Wiping Aura DB and loading current project graph..."
+        )
+        ingest_to_neo4j(clear_existing=True)
+        return True
+    except Exception as exc:
+        print(f"Warning: Neo4j auto-sync skipped ({exc}).")
+        return False
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Ingest TN Govt schemes into Neo4j.")
     parser.add_argument(
-        "--clear",
+        "--no-clear",
         action="store_true",
-        help="Clear all existing nodes/relationships in Neo4j before ingesting.",
+        help="Do not clear existing nodes/relationships in Neo4j before ingesting.",
     )
     args = parser.parse_args()
-    ingest_to_neo4j(clear_existing=args.clear)
+    ingest_to_neo4j(clear_existing=not args.no_clear)

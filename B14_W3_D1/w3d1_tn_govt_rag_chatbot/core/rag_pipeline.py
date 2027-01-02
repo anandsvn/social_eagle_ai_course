@@ -22,6 +22,7 @@ from core.graders import CRAGJudgment, QueryRoute, RAGGraders, SelfRAGGrade
 from core.guardrails import InputGuardrailResult, RAGGuardrails, sanitize_pii
 from core.retrievers import HybridRetriever
 from core.web_search import WebSearchFallback
+from ingestion.neo4j_ingest import ensure_neo4j_project_data
 
 
 @dataclass
@@ -33,7 +34,7 @@ class RAGConfig:
     use_vector: bool = True
     use_bm25: bool = True
     use_rerank: bool = True
-    use_neo4j: bool = False
+    use_neo4j: bool = True
 
     use_fusion: bool = False
     use_self_rag: bool = True
@@ -83,6 +84,7 @@ class HybridGraphRAGPipeline:
     """End-to-end Adaptive Hybrid GraphRAG + Guardrails + RAG-Fusion + Self-RAG + CRAG pipeline."""
 
     def __init__(self, generator_model: str = "gpt-4o-mini") -> None:
+        ensure_neo4j_project_data()
         self.retriever = HybridRetriever()
         self.graders = RAGGraders(model="gpt-4o-mini")
         self.guardrails = RAGGuardrails(model="gpt-4o-mini")
@@ -279,7 +281,7 @@ class HybridGraphRAGPipeline:
             use_vector = True
             use_bm25 = True
             use_rerank = True
-            use_neo4j = cfg.use_neo4j and route.use_neo4j
+            use_neo4j = route.use_neo4j
             use_fusion = route.use_fusion
             use_self_rag = route.use_self_rag
             trace_steps.append(
@@ -380,25 +382,27 @@ class HybridGraphRAGPipeline:
                 )
 
                 if not self_rag_grade.is_relevant:
-                    already_expanded = use_text_db and use_fusion
-                    if not already_expanded:
+                    already_hybrid = use_text_db and use_neo4j
+                    if not already_hybrid:
                         trace_steps.append(
-                            "Stage 3 [Retrieval Escalation]: Context insufficient -> "
-                            "Escalating ONCE with FAISS + BM25 + RAG-Fusion."
+                            "Stage 3 [Hybrid Escalation]: Context insufficient -> "
+                            "Escalating ONCE to Hybrid GraphRAG (FAISS + BM25 + Neo4j + RAG-Fusion)."
                         )
                         use_vector = True
                         use_bm25 = True
                         use_rerank = True
+                        use_neo4j = True
                         use_text_db = True
-                        use_fusion = True
-                        fusion_queries = self.graders.generate_fusion_queries(query)
+                        if not use_fusion:
+                            use_fusion = True
+                            fusion_queries = self.graders.generate_fusion_queries(query)
 
                         retrieval = self.retriever.retrieve(
                             queries=fusion_queries,
                             use_vector=True,
                             use_bm25=True,
                             use_rerank=True,
-                            use_neo4j=use_neo4j,
+                            use_neo4j=True,
                             top_n=cfg.top_n,
                         )
                         vector_docs = retrieval["vector_docs"]
@@ -407,7 +411,7 @@ class HybridGraphRAGPipeline:
                         graph_entities = retrieval["graph_entities"]
                         graph_context = retrieval["graph_context"]
                         hybrid_escalated = True
-                        mode_name = f"{mode_name} (Escalated)"
+                        mode_name = "Hybrid GraphRAG (Escalated)"
 
                         trace_steps.append(
                             f"Stage 3 [Re-Retrieval]: {len(vector_docs)} text chunks, "

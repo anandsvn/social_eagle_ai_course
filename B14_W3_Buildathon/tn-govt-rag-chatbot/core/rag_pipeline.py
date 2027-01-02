@@ -21,6 +21,7 @@ from core.graders import CRAGJudgment, QueryRoute, RAGGraders, SelfRAGGrade
 from core.guardrails import InputGuardrailResult, RAGGuardrails, sanitize_pii
 from core.retrievers import HybridRetriever
 from core.web_search import WebSearchFallback
+from ingestion.neo4j_ingest import ensure_neo4j_project_data
 
 
 @dataclass
@@ -89,6 +90,7 @@ class HybridGraphRAGPipeline:
     """End-to-end Adaptive Hybrid GraphRAG + Guardrails + RAG-Fusion + Self-RAG + CRAG pipeline."""
 
     def __init__(self, generator_model: str = "gpt-4o-mini") -> None:
+        ensure_neo4j_project_data()
         self.retriever = HybridRetriever()
         self.graders = RAGGraders(model="gpt-4o-mini")
         self.guardrails = RAGGuardrails(model="gpt-4o-mini")
